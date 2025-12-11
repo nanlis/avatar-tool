@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片裁剪与格式转换 - 640x640专版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .pattern-grid {
+            background-image: radial-gradient(#4b5563 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+        /* Custom number input styling */
+        input[type=number]::-webkit-inner-spin-button {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto space-y-8">
+        
+        <div class="text-center space-y-2">
+            <h1 class="text-3xl font-bold text-white">
+                图片尺寸，格式修改小助手
+            </h1>
+            <p class="text-gray-400 text-sm">
+                尺寸自定义 | 自动居中裁剪 | 格式转换
+            </p>
+        </div>
+
+        <!-- Upload Area -->
+        <div id="upload-area" class="border-2 border-dashed border-gray-600 rounded-xl p-12 flex flex-col items-center justify-center text-gray-400 hover:border-blue-500 hover:bg-gray-800 transition-all cursor-pointer relative">
+            <input type="file" id="file-input" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+            <i data-lucide="upload" class="w-12 h-12 mb-4 text-blue-400"></i>
+            <p class="text-lg font-medium">点击上传你的原始图片</p>
+        </div>
+
+        <!-- Workspace -->
+        <div id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Controls (Left) -->
+            <div class="lg:col-span-5 bg-gray-800 rounded-xl p-6 space-y-6 shadow-lg h-fit border border-gray-700">
+                <div class="flex items-center justify-between pb-4 border-b border-gray-700">
+                    <h2 class="font-semibold flex items-center gap-2">设置面板</h2>
+                    <button id="reupload-btn" class="text-xs text-red-400 hover:text-red-300 underline">重来</button>
+                </div>
+
+                <!-- 1. Dimension Settings -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-white flex items-center gap-2">
+                            <span class="bg-blue-600 text-xs px-2 py-0.5 rounded">第一步</span> 
+                            目标尺寸 (像素)
+                        </label>
+                        <button id="preset-640" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded text-blue-300 border border-blue-900">
+                            一键设为 640x640
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-gray-400">宽 (Width)</label>
+                            <input type="number" id="target-w" value="640" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">高 (Height)</label>
+                            <input type="number" id="target-h" value="640" class="w-full bg-gray-900 border border-gray-600 rounded p-2 text-white focus:border-blue-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Fit Mode -->
+                <div class="space-y-3">
+                    <label class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="bg-blue-600 text-xs px-2 py-0.5 rounded">第二步</span>
+                        图片适配方式
+                    </label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-center p-3 border border-gray-600 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors bg-gray-700/50">
+                            <input type="radio" name="fit-mode" value="cover" checked class="w-4 h-4 text-blue-600">
+                            <div class="ml-3">
+                                <span class="block text-sm font-medium text-white">居中裁剪 (推荐)</span>
+                                <span class="block text-xs text-gray-400">填满格子，切掉多余部分，保证不变形。适合头像。</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center p-3 border border-gray-600 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="fit-mode" value="contain" class="w-4 h-4 text-blue-600">
+                            <div class="ml-3">
+                                <span class="block text-sm font-medium text-white">完整保留 (加黑/白边)</span>
+                                <span class="block text-xs text-gray-400">图片完整缩放，空余地方补色。</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center p-3 border border-gray-600 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="fit-mode" value="stretch" class="w-4 h-4 text-blue-600">
+                            <div class="ml-3">
+                                <span class="block text-sm font-medium text-white">强制拉伸 (会变形)</span>
+                                <span class="block text-xs text-gray-400">强行填满，图片会变扁或变长。</span>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <!-- Background Color (Only for Contain) -->
+                    <div id="bg-color-control" class="hidden pl-8">
+                        <label class="text-xs text-gray-400 block mb-1">补边颜色：</label>
+                        <div class="flex gap-2">
+                            <button class="bg-btn w-6 h-6 rounded border border-gray-500 bg-white" data-color="#FFFFFF"></button>
+                            <button class="bg-btn w-6 h-6 rounded border border-gray-500 bg-black" data-color="#000000"></button>
+                            <button class="bg-btn w-6 h-6 rounded border border-gray-500 bg-transparent relative overflow-hidden" data-color="transparent">
+                                <div class="absolute inset-0 pattern-grid opacity-50"></div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Format -->
+                <div class="space-y-3">
+                    <label class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="bg-blue-600 text-xs px-2 py-0.5 rounded">第三步</span>
+                        输出格式
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-fmt="image/png" class="fmt-btn py-2 px-3 rounded-lg text-sm font-medium bg-blue-600 text-white shadow-lg ring-2 ring-blue-400">PNG</button>
+                        <button data-fmt="image/jpeg" class="fmt-btn py-2 px-3 rounded-lg text-sm font-medium bg-gray-700 text-gray-400 hover:bg-gray-600">JPG</button>
+                        <button data-fmt="image/webp" class="fmt-btn py-2 px-3 rounded-lg text-sm font-medium bg-gray-700 text-gray-400 hover:bg-gray-600">WEBP</button>
+                    </div>
+                </div>
+
+                <!-- Action -->
+                <div class="pt-4 border-t border-gray-700">
+                     <div class="flex justify-between items-end mb-2">
+                        <div class="text-xs text-gray-400">最终大小:</div>
+                        <div id="final-size" class="text-lg font-bold text-green-400">Calculating...</div>
+                    </div>
+                    <button id="download-btn" class="w-full py-3 bg-green-600 hover:bg-green-500 text-white rounded-xl font-bold shadow-lg shadow-green-900/50 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        下载处理后的图片
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview (Right) -->
+            <div class="lg:col-span-7 space-y-4">
+                <div class="bg-gray-800 rounded-xl p-4 shadow-lg border border-gray-700 h-full flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-medium text-gray-300">实时预览</h3>
+                        <span id="preview-dims" class="text-xs font-mono bg-gray-900 px-2 py-1 rounded text-gray-400">640 x 640</span>
+                    </div>
+                    
+                    <div class="flex-1 bg-gray-900/50 rounded-lg overflow-hidden flex items-center justify-center relative pattern-grid min-h-[400px]">
+                        <img id="preview-img" src="" alt="Preview" class="shadow-2xl border border-gray-600 transition-all duration-200" style="max-width: 90%; max-height: 90%;">
+                    </div>
+                    <p class="text-center text-xs text-gray-500 mt-2">
+                        如果选择“居中裁剪”，请确认重要内容（如人脸）在中间。
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // State
+        let currentFile = null;
+        let originalImage = new Image();
+        let state = {
+            width: 640,
+            height: 640,
+            mode: 'cover', // cover, contain, stretch
+            bgColor: '#FFFFFF',
+            format: 'image/png',
+            quality: 0.9
+        };
+
+        // DOM Elements
+        const fileInput = document.getElementById('file-input');
+        const uploadArea = document.getElementById('upload-area');
+        const workspace = document.getElementById('workspace');
+        const reuploadBtn = document.getElementById('reupload-btn');
+        const targetW = document.getElementById('target-w');
+        const targetH = document.getElementById('target-h');
+        const preset640 = document.getElementById('preset-640');
+        const previewImg = document.getElementById('preview-img');
+        const previewDims = document.getElementById('preview-dims');
+        const finalSize = document.getElementById('final-size');
+        const downloadBtn = document.getElementById('download-btn');
+        const modeInputs = document.querySelectorAll('input[name="fit-mode"]');
+        const bgColorControl = document.getElementById('bg-color-control');
+        const bgBtns = document.querySelectorAll('.bg-btn');
+        const fmtBtns = document.querySelectorAll('.fmt-btn');
+
+        // Logic
+        const formatBytes = (bytes) => {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        };
+
+        const processImage = () => {
+            if (!originalImage.src) return;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = state.width;
+            canvas.height = state.height;
+
+            // Fill Background if needed
+            if (state.format === 'image/jpeg' || (state.mode === 'contain' && state.bgColor !== 'transparent')) {
+                 // For JPEG, transparent always becomes black, so prefer white unless specified
+                ctx.fillStyle = state.bgColor === 'transparent' ? '#FFFFFF' : state.bgColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            const imgW = originalImage.width;
+            const imgH = originalImage.height;
+            const targetW = state.width;
+            const targetH = state.height;
+
+            let renderX = 0, renderY = 0, renderW = targetW, renderH = targetH;
+
+            if (state.mode === 'stretch') {
+                renderX = 0; renderY = 0; renderW = targetW; renderH = targetH;
+            } else {
+                // Calculate ratios
+                const ratioW = targetW / imgW;
+                const ratioH = targetH / imgH;
+                
+                let ratio;
+                if (state.mode === 'cover') {
+                    ratio = Math.max(ratioW, ratioH); // Zoom in to fill
+                } else { // contain
+                    ratio = Math.min(ratioW, ratioH); // Zoom out to fit
+                }
+
+                const newW = imgW * ratio;
+                const newH = imgH * ratio;
+
+                renderX = (targetW - newW) / 2;
+                renderY = (targetH - newH) / 2;
+                renderW = newW;
+                renderH = newH;
+            }
+
+            // Draw
+            ctx.drawImage(originalImage, renderX, renderY, renderW, renderH);
+
+            // Export
+            const dataUrl = canvas.toDataURL(state.format, state.quality);
+            previewImg.src = dataUrl;
+            
+            // Stats
+            previewDims.innerText = `${state.width} x ${state.height}`;
+            const head = 'data:' + state.format + ';base64,';
+            const size = Math.round((dataUrl.length - head.length) * 3 / 4);
+            finalSize.innerText = formatBytes(size);
+        };
+
+        // Events
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            currentFile = file;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                originalImage.src = evt.target.result;
+                originalImage.onload = () => {
+                    uploadArea.classList.add('hidden');
+                    workspace.classList.remove('hidden');
+                    processImage();
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        reuploadBtn.addEventListener('click', () => {
+            uploadArea.classList.remove('hidden');
+            workspace.classList.add('hidden');
+            fileInput.value = '';
+        });
+
+        const updateDims = () => {
+            state.width = parseInt(targetW.value) || 640;
+            state.height = parseInt(targetH.value) || 640;
+            processImage();
+        };
+
+        targetW.addEventListener('input', updateDims);
+        targetH.addEventListener('input', updateDims);
+        preset640.addEventListener('click', () => {
+            targetW.value = 640;
+            targetH.value = 640;
+            updateDims();
+        });
+
+        modeInputs.forEach(input => {
+            input.addEventListener('change', (e) => {
+                state.mode = e.target.value;
+                if(state.mode === 'contain') {
+                    bgColorControl.classList.remove('hidden');
+                } else {
+                    bgColorControl.classList.add('hidden');
+                }
+                processImage();
+            });
+        });
+
+        bgBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                bgBtns.forEach(b => b.classList.remove('ring-2', 'ring-blue-500'));
+                btn.classList.add('ring-2', 'ring-blue-500');
+                state.bgColor = btn.dataset.color;
+                processImage();
+            });
+        });
+
+        fmtBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                fmtBtns.forEach(b => {
+                    b.classList.remove('bg-blue-600', 'text-white', 'shadow-lg', 'ring-2', 'ring-blue-400');
+                    b.classList.add('bg-gray-700', 'text-gray-400');
+                });
+                btn.classList.remove('bg-gray-700', 'text-gray-400');
+                btn.classList.add('bg-blue-600', 'text-white', 'shadow-lg', 'ring-2', 'ring-blue-400');
+                state.format = btn.dataset.fmt;
+                processImage();
+            });
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.href = previewImg.src;
+            const ext = state.format.split('/')[1];
+            link.download = `resized_${state.width}x${state.height}.${ext}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+    </script>
+</body>
+</html>
+
